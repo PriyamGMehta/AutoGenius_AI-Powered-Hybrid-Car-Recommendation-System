@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard — AutoGenius</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Outfit:wght@300;400;500;600;700;800&display=swap"
+        rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+</head>
+
+<body class="results-page">
+    <div class="app-container results-container">
+        <header class="results-header">
+            <a href="/" class="back-btn"><i class="fas fa-arrow-left"></i><span>Home</span></a>
+            <div class="header-center">
+                <h1><span class="gradient-text">Data Dashboard</span></h1>
+            </div>
+            <div class="header-actions">
+                {% if logged_in %}
+                <span style="color:var(--accent-cyan);font-size:0.85rem;">{{ username }}</span>
+                {% endif %}
+            </div>
+        </header>
+
+        <!-- Stats Row -->
+        <div class="dashboard-stats">
+            <div class="dash-stat glass-card">
+                <div class="dash-stat-icon"><i class="fas fa-car"></i></div>
+                <div class="dash-stat-info">
+                    <span class="dash-stat-num" id="totalCars">0</span>
+                    <span class="dash-stat-label">Total Cars</span>
+                </div>
+            </div>
+            <div class="dash-stat glass-card">
+                <div class="dash-stat-icon"><i class="fas fa-tag"></i></div>
+                <div class="dash-stat-info">
+                    <span class="dash-stat-num" id="totalBrands">{{ metadata.brands|length }}</span>
+                    <span class="dash-stat-label">Brands</span>
+                </div>
+            </div>
+            <div class="dash-stat glass-card">
+                <div class="dash-stat-icon"><i class="fas fa-chart-line"></i></div>
+                <div class="dash-stat-info">
+                    <span class="dash-stat-num" id="r2Score">0</span>
+                    <span class="dash-stat-label">Model R²</span>
+                </div>
+            </div>
+            <div class="dash-stat glass-card">
+                <div class="dash-stat-icon"><i class="fas fa-bullseye"></i></div>
+                <div class="dash-stat-info">
+                    <span class="dash-stat-num" id="rmseScore">0</span>
+                    <span class="dash-stat-label">RMSE</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Charts Grid -->
+        <div class="charts-grid">
+            <div class="chart-card glass-card">
+                <h3><i class="fas fa-chart-bar"></i> Price Distribution</h3>
+                <canvas id="priceDistChart"></canvas>
+            </div>
+            <div class="chart-card glass-card">
+                <h3><i class="fas fa-chart-pie"></i> Fuel Type Distribution</h3>
+                <canvas id="fuelChart"></canvas>
+            </div>
+            <div class="chart-card glass-card">
+                <h3><i class="fas fa-chart-bar"></i> Brand Avg Price (₹ Lakh)</h3>
+                <canvas id="brandPriceChart"></canvas>
+            </div>
+            <div class="chart-card glass-card">
+                <h3><i class="fas fa-chart-pie"></i> Transmission Split</h3>
+                <canvas id="transChart"></canvas>
+            </div>
+            <div class="chart-card glass-card full-width">
+                <h3><i class="fas fa-chart-area"></i> Brand Avg Mileage vs Safety</h3>
+                <canvas id="brandMileageSafetyChart"></canvas>
+            </div>
+            <div class="chart-card glass-card full-width">
+                <h3><i class="fas fa-project-diagram"></i> Feature Importance (Random Forest)</h3>
+                <canvas id="featureImpChart"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Fetch chart data and render
+        fetch('/api/chart-data')
+            .then(r => r.json())
+            .then(data => {
+                document.getElementById('totalCars').textContent = data.total_cars.toLocaleString();
+                document.getElementById('r2Score').textContent = data.r2_score;
+                document.getElementById('rmseScore').textContent = data.rmse;
+
+                Chart.defaults.color = '#8b92b3';
+                Chart.defaults.borderColor = 'rgba(255,255,255,0.06)';
+                const gradient_colors = ['#4f8cff', '#00e5ff', '#a855f7', '#ec4899', '#10b981', '#f59e0b', '#ef4444', '#8b5cf6', '#06b6d4', '#22c55e', '#f97316', '#6366f1', '#14b8a6'];
+
+                // 1. Price Distribution
+                new Chart(document.getElementById('priceDistChart'), {
+                    type: 'bar',
+                    data: {
+                        labels: data.price_bin_edges.slice(0, -1).map((v, i) => v + '-' + data.price_bin_edges[i + 1] + 'L'),
+                        datasets: [{
+                            label: 'Cars',
+                            data: data.price_bins,
+                            backgroundColor: 'rgba(79,140,255,0.6)',
+                            borderColor: '#4f8cff',
+                            borderWidth: 1,
+                            borderRadius: 4
+                        }]
+                    },
+                    options: { responsive: true, plugins: { legend: { display: false } }, scales: { x: { ticks: { maxRotation: 45, font: { size: 9 } } } } }
+                });
+
+                // 2. Fuel Distribution
+                const fuelLabels = Object.keys(data.fuel_dist);
+                new Chart(document.getElementById('fuelChart'), {
+                    type: 'doughnut',
+                    data: {
+                        labels: fuelLabels,
+                        datasets: [{ data: Object.values(data.fuel_dist), backgroundColor: gradient_colors.slice(0, fuelLabels.length), borderWidth: 0 }]
+                    },
+                    options: { responsive: true, plugins: { legend: { position: 'bottom' } } }
+                });
+
+                // 3. Brand Avg Price
+                const brands = Object.keys(data.brand_avg).sort();
+                new Chart(document.getElementById('brandPriceChart'), {
+                    type: 'bar',
+                    data: {
+                        labels: brands,
+                        datasets: [{
+                            label: 'Avg Price',
+                            data: brands.map(b => data.brand_avg[b].price_lakh),
+                            backgroundColor: gradient_colors.slice(0, brands.length),
+                            borderRadius: 4
+                        }]
+                    },
+                    options: { responsive: true, indexAxis: 'y', plugins: { legend: { display: false } } }
+                });
+
+                // 4. Transmission
+                const transLabels = Object.keys(data.trans_dist);
+                new Chart(document.getElementById('transChart'), {
+                    type: 'doughnut',
+                    data: {
+                        labels: transLabels,
+                        datasets: [{ data: Object.values(data.trans_dist), backgroundColor: ['#4f8cff', '#a855f7', '#00e5ff', '#ec4899'], borderWidth: 0 }]
+                    },
+                    options: { responsive: true, plugins: { legend: { position: 'bottom' } } }
+                });
+
+                // 5. Brand Mileage vs Safety
+                new Chart(document.getElementById('brandMileageSafetyChart'), {
+                    type: 'bar',
+                    data: {
+                        labels: brands,
+                        datasets: [
+                            { label: 'Avg Mileage', data: brands.map(b => data.brand_avg[b].mileage), backgroundColor: 'rgba(0,229,255,0.6)', borderRadius: 4 },
+                            { label: 'Avg Safety (×5)', data: brands.map(b => (data.brand_avg[b].safety_rating * 5)), backgroundColor: 'rgba(168,85,247,0.6)', borderRadius: 4 }
+                        ]
+                    },
+                    options: { responsive: true, scales: { x: { ticks: { font: { size: 10 } } } } }
+                });
+
+                // 6. Feature Importance
+                const fiLabels = Object.keys(data.feature_importance);
+                new Chart(document.getElementById('featureImpChart'), {
+                    type: 'bar',
+                    data: {
+                        labels: fiLabels,
+                        datasets: [{
+                            label: 'Importance',
+                            data: Object.values(data.feature_importance),
+                            backgroundColor: gradient_colors.slice(0, fiLabels.length),
+                            borderRadius: 4
+                        }]
+                    },
+                    options: { responsive: true, indexAxis: 'y', plugins: { legend: { display: false } } }
+                });
+            });
+    </script>
+</body>
+
+</html>

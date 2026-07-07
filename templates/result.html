@@ -1,0 +1,514 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Your AI-generated car recommendations - Top 5 best matches">
+    <title>Results — AutoGenius AI Car Recommendations</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Outfit:wght@300;400;500;600;700;800&display=swap"
+        rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+
+<body class="results-page">
+
+    <div class="app-container results-container">
+        <!-- Results Header -->
+        <header class="results-header">
+            <a href="/" class="back-btn">
+                <i class="fas fa-arrow-left"></i>
+                <span>New Search</span>
+            </a>
+            <div class="header-center">
+                <h1>
+                    <span class="gradient-text">AI Recommendations</span>
+                </h1>
+            </div>
+            <div class="header-actions">
+                {% if cars %}
+                <a href="/download-pdf" class="action-btn pdf-btn">
+                    <i class="fas fa-file-pdf"></i>
+                    <span>PDF</span>
+                </a>
+                <a href="/download-excel" class="action-btn pdf-btn" style="background:rgba(16,185,129,0.08);">
+                    <i class="fas fa-file-excel" style="color:#10b981;"></i>
+                    <span>Excel</span>
+                </a>
+                {% endif %}
+                <button class="icon-btn" id="favoritesBtn" title="Favorites">
+                    <i class="fas fa-heart"></i>
+                    <span class="fav-count" id="favCount">0</span>
+                </button>
+            </div>
+        </header>
+
+        <!-- Search Summary -->
+        {% if params %}
+        <div class="search-summary glass-card">
+            <h3><i class="fas fa-search"></i> Your Search</h3>
+            <div class="search-tags">
+                {% if params.get('budget_min') or params.get('budget_max') %}
+                <span class="tag"><i class="fas fa-rupee-sign"></i> ₹{{ params.get('budget_min', 'Any') }}L - ₹{{
+                    params.get('budget_max', 'Any') }}L</span>
+                {% endif %}
+                {% if params.get('fuel') and params.fuel != 'Any' %}
+                <span class="tag"><i class="fas fa-gas-pump"></i> {{ params.fuel }}</span>
+                {% endif %}
+                {% if params.get('transmission') and params.transmission != 'Any' %}
+                <span class="tag"><i class="fas fa-cog"></i> {{ params.transmission }}</span>
+                {% endif %}
+                {% if params.get('segment') and params.segment != 'Any' %}
+                <span class="tag"><i class="fas fa-truck-pickup"></i> {{ params.segment }}</span>
+                {% endif %}
+                {% if params.get('brand') and params.brand != 'Any' %}
+                <span class="tag"><i class="fas fa-car"></i> {{ params.brand }}</span>
+                {% endif %}
+                {% if params.get('priority') %}
+                <span class="tag priority-tag"><i class="fas fa-bullseye"></i> {{ params.priority|capitalize }}
+                    Focused</span>
+                {% endif %}
+                {% if params.get('nlp_query') %}
+                <span class="tag" style="background:rgba(168,85,247,0.1);color:#a855f7;">
+                    <i class="fas fa-brain"></i> NLP: "{{ params.nlp_query }}"
+                </span>
+                {% endif %}
+            </div>
+        </div>
+        {% endif %}
+
+        <!-- Error Message -->
+        {% if error %}
+        <div class="error-card glass-card">
+            <div class="error-icon"><i class="fas fa-exclamation-triangle"></i></div>
+            <h2>No Cars Found</h2>
+            <p>{{ error }}</p>
+            <a href="/" class="recommend-btn" style="display:inline-flex; text-decoration:none; margin-top:20px;">
+                <i class="fas fa-redo"></i>
+                <span>Try Different Filters</span>
+            </a>
+        </div>
+        {% endif %}
+
+        <!-- Results Grid -->
+        {% if cars %}
+        <div class="results-count">
+            <span>Showing <strong>{{ cars|length }}</strong> best matches</span>
+        </div>
+
+        <div class="car-grid">
+            {% for car in cars %}
+            <div class="car-card glass-card" data-car-name="{{ car.car_name }}"
+                style="animation-delay: {{ loop.index0 * 0.1 }}s">
+                <!-- Badges -->
+                {% if car.badges %}
+                <div class="card-badges">
+                    {% for badge in car.badges %}
+                    <span class="badge
+                        {% if badge == 'Best Value' %}badge-value
+                        {% elif badge == 'Safest Car' %}badge-safety
+                        {% elif badge == 'Most Fuel Efficient' %}badge-efficient
+                        {% endif %}">
+                        {% if badge == 'Best Value' %}<i class="fas fa-tag"></i>
+                        {% elif badge == 'Safest Car' %}<i class="fas fa-shield-alt"></i>
+                        {% elif badge == 'Most Fuel Efficient' %}<i class="fas fa-leaf"></i>
+                        {% endif %}
+                        {{ badge }}
+                    </span>
+                    {% endfor %}
+                </div>
+                {% endif %}
+
+                <!-- Rank & Score -->
+                <div class="card-rank">#{{ car.rank }}</div>
+
+                <!-- Car Image Placeholder with Brand Icon -->
+                <div class="car-image-area">
+                    <div class="car-brand-icon">
+                        <i class="fas fa-car-side"></i>
+                    </div>
+                    <div class="car-segment-tag">{{ car.segment }}</div>
+                </div>
+
+                <!-- Car Title -->
+                <div class="card-title-section">
+                    <h2 class="car-name">{{ car.car_name }}</h2>
+                    <span class="car-brand-name">{{ car.brand }}</span>
+                </div>
+
+                <!-- Price -->
+                <div class="car-price">
+                    <span class="price-symbol">₹</span>
+                    <span class="price-value">{{ car.price_lakh }}</span>
+                    <span class="price-unit">Lakh</span>
+                    <span class="price-verdict {{ car.price_verdict|lower|replace(' ', '-') }}">{{ car.price_verdict
+                        }}</span>
+                </div>
+                {% if car.predicted_price %}
+                <div style="font-size:0.72rem;color:var(--text-muted);margin-top:2px;">
+                    AI Predicted Price: ₹{{ car.predicted_price }}L
+                </div>
+                {% endif %}
+
+                <!-- Similarity Score -->
+                <div class="similarity-section">
+                    <div class="score-header">
+                        <span>AI Match Score</span>
+                        <span class="score-value">{{ car.similarity_score }}%</span>
+                    </div>
+                    <div class="score-bar">
+                        <div class="score-fill" style="width: {{ car.similarity_score }}%"></div>
+                    </div>
+                </div>
+
+                <!-- Key Specs Grid -->
+                <div class="specs-grid">
+                    <div class="spec-item">
+                        <i class="fas fa-gas-pump"></i>
+                        <span class="spec-label">Fuel</span>
+                        <span class="spec-value">{{ car.fuel }}</span>
+                    </div>
+                    <div class="spec-item">
+                        <i class="fas fa-cog"></i>
+                        <span class="spec-label">Transmission</span>
+                        <span class="spec-value">{{ car.transmission }}</span>
+                    </div>
+                    <div class="spec-item">
+                        <i class="fas fa-road"></i>
+                        <span class="spec-label">Mileage</span>
+                        <span class="spec-value">{{ car.mileage }} km/l</span>
+                    </div>
+                    <div class="spec-item">
+                        <i class="fas fa-shield-alt"></i>
+                        <span class="spec-label">Safety</span>
+                        <span class="spec-value">{{ car.safety_rating }}/5</span>
+                    </div>
+                    <div class="spec-item">
+                        <i class="fas fa-tachometer-alt"></i>
+                        <span class="spec-label">Power</span>
+                        <span class="spec-value">{{ car.power_bhp }} BHP</span>
+                    </div>
+                    <div class="spec-item">
+                        <i class="fas fa-engine"></i>
+                        <span class="spec-label">Engine</span>
+                        <span class="spec-value">{{ car.engine_cc }}cc</span>
+                    </div>
+                    <div class="spec-item">
+                        <i class="fas fa-users"></i>
+                        <span class="spec-label">Seats</span>
+                        <span class="spec-value">{{ car.seating_capacity }}</span>
+                    </div>
+                    <div class="spec-item">
+                        <i class="fas fa-suitcase"></i>
+                        <span class="spec-label">Boot</span>
+                        <span class="spec-value">{{ car.boot_space_l }}L</span>
+                    </div>
+                </div>
+
+                <!-- Expandable Details -->
+                <div class="card-details">
+                    <button class="details-toggle" onclick="toggleDetails(this)">
+                        <span>View All Details</span>
+                        <i class="fas fa-chevron-down"></i>
+                    </button>
+                    <div class="details-content">
+                        <div class="detail-row">
+                            <span>Torque</span>
+                            <span>{{ car.torque_nm }} Nm</span>
+                        </div>
+                        <div class="detail-row">
+                            <span>Airbags</span>
+                            <span>{{ car.airbags }}</span>
+                        </div>
+                        <div class="detail-row">
+                            <span>Ground Clearance</span>
+                            <span>{{ car.ground_clearance_mm }} mm</span>
+                        </div>
+                        <div class="detail-row">
+                            <span>Premium Features</span>
+                            <span class="feature-badge {{ 'yes' if car.feature_flag == 'Yes' else 'no' }}">{{
+                                car.feature_flag }}</span>
+                        </div>
+                        <div class="detail-row">
+                            <span>Annual Maintenance</span>
+                            <span>₹{{ car.maintenance_cost_year }}</span>
+                        </div>
+
+                        <!-- Animated Bars -->
+                        <div class="perf-bars">
+                            <div class="perf-bar-group">
+                                <span>Mileage</span>
+                                <div class="perf-bar">
+                                    <div class="perf-fill mileage-fill" data-width="{{ (car.mileage / 50 * 100)|int }}">
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="perf-bar-group">
+                                <span>Safety</span>
+                                <div class="perf-bar">
+                                    <div class="perf-fill safety-fill"
+                                        data-width="{{ (car.safety_rating / 5 * 100)|int }}"></div>
+                                </div>
+                            </div>
+                            <div class="perf-bar-group">
+                                <span>Power</span>
+                                <div class="perf-bar">
+                                    <div class="perf-fill power-fill"
+                                        data-width="{{ (car.power_bhp / 200 * 100)|int }}"></div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Pros & Cons -->
+                        <div class="pros-cons">
+                            <div class="pros">
+                                <h4><i class="fas fa-check-circle"></i> Pros</h4>
+                                <ul>
+                                    {% for pro in car.pros %}
+                                    <li>{{ pro }}</li>
+                                    {% endfor %}
+                                </ul>
+                            </div>
+                            <div class="cons">
+                                <h4><i class="fas fa-times-circle"></i> Cons</h4>
+                                <ul>
+                                    {% for con in car.cons %}
+                                    <li>{{ con }}</li>
+                                    {% endfor %}
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Card Actions -->
+                <div class="card-actions">
+                    <button class="action-btn fav-btn" onclick="toggleFavorite(this, '{{ car.car_name }}')">
+                        <i class="far fa-heart"></i>
+                        <span>Save</span>
+                    </button>
+                    <button class="action-btn compare-btn" onclick="addToCompare('{{ car.car_name }}')">
+                        <i class="fas fa-exchange-alt"></i>
+                        <span>Compare</span>
+                    </button>
+                    <button class="action-btn" onclick="loadSimilar({{ car.index }}, this)">
+                        <i class="fas fa-project-diagram"></i>
+                        <span>Similar</span>
+                    </button>
+                    <a href="{{ car.website }}" target="_blank" class="action-btn website-btn">
+                        <i class="fas fa-external-link-alt"></i>
+                        <span>Website</span>
+                    </a>
+                </div>
+
+                <!-- Similar Cars (loaded dynamically) -->
+                <div class="similar-cars-section" id="similar-{{ car.index }}" style="display:none;"></div>
+            </div>
+            {% endfor %}
+        </div>
+
+        <!-- Compare Section -->
+        <div class="compare-section glass-card" id="compareSection" style="display:none;">
+            <h2><i class="fas fa-exchange-alt"></i> Compare Cars</h2>
+            <div class="compare-selected">
+                <div class="compare-slot" id="compareSlot1">
+                    <span>Select Car 1</span>
+                </div>
+                <div class="vs-circle">VS</div>
+                <div class="compare-slot" id="compareSlot2">
+                    <span>Select Car 2</span>
+                </div>
+            </div>
+            <button class="recommend-btn compare-go-btn" id="compareGoBtn" onclick="runCompare()" disabled>
+                <i class="fas fa-columns"></i>
+                <span>Compare Now</span>
+            </button>
+        </div>
+
+        <!-- Compare Results Modal -->
+        <div class="modal-overlay" id="compareModal">
+            <div class="modal-content glass-card compare-modal-content">
+                <div class="modal-header">
+                    <h2><i class="fas fa-exchange-alt"></i> Car Comparison</h2>
+                    <button class="modal-close" onclick="closeCompareModal()"><i class="fas fa-times"></i></button>
+                </div>
+                <div class="modal-body" id="compareResultBody">
+                    <!-- Filled via JS -->
+                </div>
+            </div>
+        </div>
+
+        <!-- Favorites Modal -->
+        <div class="modal-overlay" id="favoritesModal">
+            <div class="modal-content glass-card">
+                <div class="modal-header">
+                    <h2><i class="fas fa-heart"></i> Saved Favorites</h2>
+                    <button class="modal-close" id="closeFavModal"><i class="fas fa-times"></i></button>
+                </div>
+                <div class="modal-body" id="favoritesListContainer">
+                    <p class="empty-fav">No favorites saved yet.</p>
+                </div>
+            </div>
+        </div>
+        {% endif %}
+
+        <!-- EMI Calculator -->
+        {% if cars %}
+        <div class="emi-section glass-card" style="margin:30px 40px;">
+            <h3><i class="fas fa-calculator"></i> EMI Calculator</h3>
+            <div class="emi-inputs">
+                <div class="emi-field">
+                    <label>Loan Amount (₹ Lakh)</label>
+                    <input type="number" id="emiPrincipal" value="{{ cars[0].price_lakh }}" step="0.1" min="1">
+                </div>
+                <div class="emi-field">
+                    <label>Interest Rate (%)</label>
+                    <input type="number" id="emiRate" value="8.5" step="0.1" min="1" max="20">
+                </div>
+                <div class="emi-field">
+                    <label>Tenure (Months)</label>
+                    <input type="number" id="emiTenure" value="60" step="12" min="12" max="84">
+                </div>
+            </div>
+            <button class="recommend-btn" onclick="calculateEMI()" style="width:auto;padding:10px 30px;">
+                <i class="fas fa-calculator"></i>
+                <span>Calculate EMI</span>
+            </button>
+            <div class="emi-result" id="emiResult" style="display:none;">
+                <div class="emi-result-item">
+                    <div class="emi-val" id="emiMonthly">-</div>
+                    <div class="emi-label">Monthly EMI</div>
+                </div>
+                <div class="emi-result-item">
+                    <div class="emi-val" id="emiTotal">-</div>
+                    <div class="emi-label">Total Payment</div>
+                </div>
+                <div class="emi-result-item">
+                    <div class="emi-val" id="emiInterest">-</div>
+                    <div class="emi-label">Total Interest</div>
+                </div>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+    <script>
+        // EMI Calculator
+        function calculateEMI() {
+            const principal = parseFloat(document.getElementById('emiPrincipal').value);
+            const rate = parseFloat(document.getElementById('emiRate').value);
+            const tenure = parseInt(document.getElementById('emiTenure').value);
+            fetch('/emi-calculate', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ principal, rate, tenure })
+            })
+                .then(r => r.json())
+                .then(data => {
+                    document.getElementById('emiResult').style.display = 'grid';
+                    document.getElementById('emiMonthly').textContent = '₹' + Math.round(data.emi).toLocaleString();
+                    document.getElementById('emiTotal').textContent = '₹' + Math.round(data.total_payment).toLocaleString();
+                    document.getElementById('emiInterest').textContent = '₹' + Math.round(data.total_interest).toLocaleString();
+                });
+        }
+
+        // Load Similar Cars
+        function loadSimilar(idx, btn) {
+            const section = document.getElementById('similar-' + idx);
+            if (section.style.display !== 'none') {
+                section.style.display = 'none';
+                return;
+            }
+            fetch('/similar/' + idx)
+                .then(r => r.json())
+                .then(data => {
+                    if (data.similar && data.similar.length > 0) {
+                        let html = '<h4><i class="fas fa-project-diagram"></i> Similar Cars (Cluster ' + data.cluster_id + ')</h4>';
+                        html += '<div class="similar-car-tags">';
+                        data.similar.forEach(c => {
+                            html += '<span class="similar-car-tag">' + c.car_name + ' — ₹' + c.price_lakh + 'L | ' + c.mileage + ' km/l</span>';
+                        });
+                        html += '</div>';
+                        section.innerHTML = html;
+                        section.style.display = 'block';
+                    } else {
+                        section.innerHTML = '<h4><i class="fas fa-info-circle"></i> No similar cars in this cluster</h4>';
+                        section.style.display = 'block';
+                    }
+                });
+        }
+
+        // Compare with Radar Chart
+        const origRunCompare = window.runCompare;
+        window.runCompare = function () {
+            if (typeof origRunCompare === 'function') {
+                // Override to add radar chart
+            }
+            if (window.compareList && window.compareList.length === 2) {
+                fetch('/compare', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ car1: window.compareList[0], car2: window.compareList[1] })
+                })
+                    .then(r => r.json())
+                    .then(data => {
+                        if (data.error) return;
+                        const c1 = data.car1, c2 = data.car2;
+                        let html = '<div style="overflow-x:auto;"><table style="width:100%;border-collapse:collapse;">';
+                        html += '<tr><th style="padding:8px;color:var(--text-muted);">Feature</th>';
+                        html += '<th style="padding:8px;color:var(--accent-cyan);">' + c1.car_name + '</th>';
+                        html += '<th style="padding:8px;color:var(--accent-purple);">' + c2.car_name + '</th></tr>';
+                        const fields = [
+                            ['Price', '₹' + c1.price_lakh + 'L', '₹' + c2.price_lakh + 'L'],
+                            ['Mileage', c1.mileage + ' km/l', c2.mileage + ' km/l'],
+                            ['Safety', c1.safety_rating + '/5', c2.safety_rating + '/5'],
+                            ['Power', c1.power_bhp + ' BHP', c2.power_bhp + ' BHP'],
+                            ['Engine', c1.engine_cc + 'cc', c2.engine_cc + 'cc'],
+                            ['Torque', c1.torque_nm + ' Nm', c2.torque_nm + ' Nm'],
+                            ['Airbags', c1.airbags, c2.airbags],
+                            ['Boot Space', c1.boot_space_l + 'L', c2.boot_space_l + 'L'],
+                            ['Maintenance', '₹' + c1.maintenance_cost_year, '₹' + c2.maintenance_cost_year]
+                        ];
+                        fields.forEach(f => {
+                            html += '<tr style="border-bottom:1px solid var(--glass-border);">';
+                            html += '<td style="padding:8px;color:var(--text-secondary);">' + f[0] + '</td>';
+                            html += '<td style="padding:8px;">' + f[1] + '</td>';
+                            html += '<td style="padding:8px;">' + f[2] + '</td></tr>';
+                        });
+                        html += '</table></div>';
+
+                        // Radar Chart
+                        html += '<div class="radar-chart-container"><canvas id="radarChart"></canvas></div>';
+                        document.getElementById('compareResultBody').innerHTML = html;
+                        document.getElementById('compareModal').classList.add('active');
+
+                        const radarCtx = document.getElementById('radarChart').getContext('2d');
+                        const labels = Object.keys(c1.radar);
+                        new Chart(radarCtx, {
+                            type: 'radar',
+                            data: {
+                                labels: labels,
+                                datasets: [
+                                    { label: c1.car_name, data: labels.map(l => c1.radar[l]), borderColor: '#00e5ff', backgroundColor: 'rgba(0,229,255,0.1)', pointBackgroundColor: '#00e5ff' },
+                                    { label: c2.car_name, data: labels.map(l => c2.radar[l]), borderColor: '#a855f7', backgroundColor: 'rgba(168,85,247,0.1)', pointBackgroundColor: '#a855f7' }
+                                ]
+                            },
+                            options: {
+                                responsive: true,
+                                scales: { r: { beginAtZero: true, max: 100, ticks: { color: '#8b92b3' }, grid: { color: 'rgba(255,255,255,0.06)' }, pointLabels: { color: '#e8eaf6' } } },
+                                plugins: { legend: { labels: { color: '#e8eaf6' } } }
+                            }
+                        });
+                    });
+            }
+        };
+    </script>
+</body>
+
+</html>

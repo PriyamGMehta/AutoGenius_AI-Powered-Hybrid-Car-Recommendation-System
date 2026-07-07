@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>History — AutoGenius</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Outfit:wght@300;400;500;600;700;800&display=swap"
+        rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+
+<body class="results-page">
+    <div class="app-container results-container">
+        <header class="results-header">
+            <a href="/" class="back-btn"><i class="fas fa-arrow-left"></i><span>Home</span></a>
+            <div class="header-center">
+                <h1><span class="gradient-text">Recommendation History</span></h1>
+            </div>
+            <div class="header-actions">
+                <span style="color:var(--accent-cyan);font-size:0.85rem;">{{ username }}</span>
+            </div>
+        </header>
+
+        <div style="padding:30px 40px;">
+            {% if error %}
+            <div class="error-card glass-card" style="text-align:center;padding:30px;">
+                <i class="fas fa-exclamation-triangle" style="font-size:2rem;color:var(--danger);"></i>
+                <p style="margin-top:10px;">{{ error }}</p>
+            </div>
+            {% elif history|length == 0 %}
+            <div class="error-card glass-card" style="text-align:center;padding:40px;">
+                <i class="fas fa-history" style="font-size:3rem;color:var(--text-muted);"></i>
+                <h2 style="margin-top:15px;">No History Yet</h2>
+                <p style="color:var(--text-secondary);">Your recommendation searches will appear here</p>
+                <a href="/" class="recommend-btn"
+                    style="display:inline-flex;text-decoration:none;margin-top:20px;width:auto;">
+                    <i class="fas fa-search"></i><span>Start Searching</span>
+                </a>
+            </div>
+            {% else %}
+            {% for entry in history %}
+            <div class="glass-card" style="padding:20px 24px;margin-bottom:16px;border-radius:var(--radius-md);">
+                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+                    <span style="color:var(--accent-cyan);font-size:0.8rem;">
+                        <i class="fas fa-clock"></i> {{ entry.created_at }}
+                    </span>
+                    <span style="color:var(--text-muted);font-size:0.75rem;">
+                        {{ entry.results|length }} cars found
+                    </span>
+                </div>
+                <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;">
+                    {% if entry.params.get('budget_min') %}
+                    <span class="history-tag">₹{{ entry.params.budget_min }}L-{{ entry.params.budget_max }}L</span>
+                    {% endif %}
+                    {% if entry.params.get('fuel') and entry.params.fuel != 'Any' %}
+                    <span class="history-tag">{{ entry.params.fuel }}</span>
+                    {% endif %}
+                    {% if entry.params.get('segment') and entry.params.segment != 'Any' %}
+                    <span class="history-tag">{{ entry.params.segment }}</span>
+                    {% endif %}
+                    {% if entry.params.get('brand') and entry.params.brand != 'Any' %}
+                    <span class="history-tag">{{ entry.params.brand }}</span>
+                    {% endif %}
+                    {% if entry.params.get('priority') %}
+                    <span class="history-tag">{{ entry.params.priority|capitalize }}</span>
+                    {% endif %}
+                    {% if entry.params.get('nlp_query') %}
+                    <span class="history-tag" style="background:rgba(168,85,247,0.15);color:#a855f7;">
+                        NLP: "{{ entry.params.nlp_query }}"
+                    </span>
+                    {% endif %}
+                </div>
+                <div style="display:flex;gap:10px;flex-wrap:wrap;">
+                    {% for car in entry.results %}
+                    <div
+                        style="background:rgba(255,255,255,0.03);border:1px solid var(--glass-border);border-radius:8px;padding:8px 12px;font-size:0.8rem;">
+                        <strong style="color:var(--text-primary);">{{ car.car_name }}</strong>
+                        <span style="color:var(--accent-cyan);margin-left:6px;">{{ car.similarity_score }}%</span>
+                        <span style="color:var(--text-muted);margin-left:4px;">₹{{ car.price_lakh }}L</span>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+            {% endfor %}
+            {% endif %}
+        </div>
+    </div>
+</body>
+
+</html>

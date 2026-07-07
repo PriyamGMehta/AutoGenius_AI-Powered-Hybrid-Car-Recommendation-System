@@ -1,0 +1,421 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description"
+        content="AI-powered Car Recommendation System - Find your perfect car with smart ML-based suggestions">
+    <title>AutoGenius — AI Car Recommendation System</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Outfit:wght@300;400;500;600;700;800&display=swap"
+        rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+
+<body>
+
+    <!-- Loading Overlay -->
+    <div class="loading-overlay" id="loadingOverlay">
+        <div class="loader-content">
+            <div class="car-loader">
+                <div class="car-icon"><i class="fas fa-car-side"></i></div>
+                <div class="road">
+                    <div class="road-line"></div>
+                    <div class="road-line"></div>
+                    <div class="road-line"></div>
+                </div>
+            </div>
+            <h2>Finding Your Perfect Car...</h2>
+            <p>Our AI is analyzing 10,000+ cars to find the best match</p>
+            <div class="loading-progress">
+                <div class="loading-bar"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Container -->
+    <div class="app-container">
+
+        <!-- Sidebar Filters -->
+        <aside class="sidebar" id="sidebar">
+            <div class="sidebar-header">
+                <div class="logo">
+                    <i class="fas fa-robot"></i>
+                    <span>AutoGenius</span>
+                </div>
+                <button class="sidebar-close" id="sidebarClose">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+
+            <form action="/recommend" method="POST" id="recommendForm">
+                <div class="filter-section">
+                    <h3><i class="fas fa-sliders-h"></i> Filters</h3>
+
+                    <!-- Budget Range -->
+                    <div class="filter-group">
+                        <label><i class="fas fa-rupee-sign"></i> Budget Range (Lakhs)</label>
+                        <div class="budget-inputs">
+                            <input type="number" name="budget_min" id="budgetMin" placeholder="Min" step="0.5"
+                                value="{{ price_range[0] }}" min="{{ price_range[0] }}" max="{{ price_range[1] }}">
+                            <span class="budget-sep">to</span>
+                            <input type="number" name="budget_max" id="budgetMax" placeholder="Max" step="0.5"
+                                value="{{ price_range[1] }}" min="{{ price_range[0] }}" max="{{ price_range[1] }}">
+                        </div>
+                        <div class="range-slider-container">
+                            <input type="range" id="budgetSlider" class="range-slider" min="{{ price_range[0] }}"
+                                max="{{ price_range[1] }}" step="0.5" value="{{ price_range[1] }}">
+                            <div class="range-labels">
+                                <span>₹{{ price_range[0] }}L</span>
+                                <span>₹{{ price_range[1] }}L</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Brand -->
+                    <div class="filter-group">
+                        <label><i class="fas fa-car"></i> Brand</label>
+                        <select name="brand" class="filter-select">
+                            <option value="Any">Any Brand</option>
+                            {% for brand in brands %}
+                            <option value="{{ brand }}">{{ brand }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <!-- Fuel Type -->
+                    <div class="filter-group">
+                        <label><i class="fas fa-gas-pump"></i> Fuel Type</label>
+                        <select name="fuel" class="filter-select">
+                            <option value="Any">Any Fuel</option>
+                            {% for fuel in fuels %}
+                            <option value="{{ fuel }}">{{ fuel }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <!-- Transmission -->
+                    <div class="filter-group">
+                        <label><i class="fas fa-cog"></i> Transmission</label>
+                        <select name="transmission" class="filter-select">
+                            <option value="Any">Any</option>
+                            {% for t in transmissions %}
+                            <option value="{{ t }}">{{ t }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <!-- Body Type / Segment -->
+                    <div class="filter-group">
+                        <label><i class="fas fa-truck-pickup"></i> Body Type</label>
+                        <select name="segment" class="filter-select">
+                            <option value="Any">Any Type</option>
+                            {% for s in segments %}
+                            <option value="{{ s }}">{{ s }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <!-- Seating -->
+                    <div class="filter-group">
+                        <label><i class="fas fa-users"></i> Seating Capacity</label>
+                        <select name="seating" class="filter-select">
+                            <option value="Any">Any</option>
+                            {% for s in seating_options %}
+                            <option value="{{ s }}">{{ s }} Seater</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <!-- Premium Features -->
+                    <div class="filter-group">
+                        <label><i class="fas fa-star"></i> Premium Features</label>
+                        <select name="feature_flag" class="filter-select">
+                            <option value="Any">Any</option>
+                            <option value="Yes">Yes (Sunroof, ADAS, etc.)</option>
+                            <option value="No">No (Standard)</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="filter-section">
+                    <h3><i class="fas fa-bullseye"></i> Preferences</h3>
+
+                    <!-- Priority -->
+                    <div class="filter-group">
+                        <label><i class="fas fa-star-half-alt"></i> What Matters Most?</label>
+                        <div class="priority-grid">
+                            <label class="priority-card">
+                                <input type="radio" name="priority" value="mileage">
+                                <div class="priority-content">
+                                    <i class="fas fa-road"></i>
+                                    <span>Mileage</span>
+                                </div>
+                            </label>
+                            <label class="priority-card">
+                                <input type="radio" name="priority" value="safety">
+                                <div class="priority-content">
+                                    <i class="fas fa-shield-alt"></i>
+                                    <span>Safety</span>
+                                </div>
+                            </label>
+                            <label class="priority-card">
+                                <input type="radio" name="priority" value="performance" checked>
+                                <div class="priority-content">
+                                    <i class="fas fa-tachometer-alt"></i>
+                                    <span>Performance</span>
+                                </div>
+                            </label>
+                            <label class="priority-card">
+                                <input type="radio" name="priority" value="family">
+                                <div class="priority-content">
+                                    <i class="fas fa-home"></i>
+                                    <span>Family</span>
+                                </div>
+                            </label>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="filter-section">
+                    <h3><i class="fas fa-keyboard"></i> Enter Your Ideal Values</h3>
+                    <p style="font-size:0.75rem; color:var(--text-muted); margin-bottom:14px;">
+                        Type any value — AI will find the nearest matching cars in the dataset
+                    </p>
+
+                    <!-- Mileage -->
+                    <div class="filter-group">
+                        <label><i class="fas fa-road"></i> Desired Mileage (km/l)</label>
+                        <input type="number" name="mileage_pref" class="filter-input" placeholder="e.g. 22.5" step="0.1"
+                            min="0" max="500">
+                    </div>
+
+                    <!-- Safety Rating -->
+                    <div class="filter-group">
+                        <label><i class="fas fa-shield-alt"></i> Desired Safety Rating (out of 5)</label>
+                        <input type="number" name="safety_pref" class="filter-input" placeholder="e.g. 4.5" step="0.1"
+                            min="0" max="5">
+                    </div>
+
+                    <!-- Power -->
+                    <div class="filter-group">
+                        <label><i class="fas fa-bolt"></i> Desired Power (BHP)</label>
+                        <input type="number" name="power_pref" class="filter-input" placeholder="e.g. 120" step="1"
+                            min="0" max="500">
+                    </div>
+
+                    <!-- Engine CC -->
+                    <div class="filter-group">
+                        <label><i class="fas fa-cogs"></i> Desired Engine (cc)</label>
+                        <input type="number" name="engine_pref" class="filter-input" placeholder="e.g. 1500" step="1"
+                            min="0" max="5000">
+                    </div>
+
+                    <!-- Torque -->
+                    <div class="filter-group">
+                        <label><i class="fas fa-sync-alt"></i> Desired Torque (Nm)</label>
+                        <input type="number" name="torque_pref" class="filter-input" placeholder="e.g. 250" step="1"
+                            min="0" max="1000">
+                    </div>
+
+                    <!-- Boot Space -->
+                    <div class="filter-group">
+                        <label><i class="fas fa-suitcase"></i> Desired Boot Space (Litres)</label>
+                        <input type="number" name="boot_space_pref" class="filter-input" placeholder="e.g. 400" step="1"
+                            min="0" max="1000">
+                    </div>
+
+                    <!-- Airbags -->
+                    <div class="filter-group">
+                        <label><i class="fas fa-life-ring"></i> Desired Airbags</label>
+                        <input type="number" name="airbags_pref" class="filter-input" placeholder="e.g. 6" step="1"
+                            min="0" max="12">
+                    </div>
+
+                    <!-- Ground Clearance -->
+                    <div class="filter-group">
+                        <label><i class="fas fa-arrows-alt-v"></i> Desired Ground Clearance (mm)</label>
+                        <input type="number" name="clearance_pref" class="filter-input" placeholder="e.g. 200" step="1"
+                            min="0" max="500">
+                    </div>
+
+                    <!-- Maintenance Cost -->
+                    <div class="filter-group">
+                        <label><i class="fas fa-tools"></i> Max Maintenance Cost (₹/year)</label>
+                        <input type="number" name="maintenance_pref" class="filter-input" placeholder="e.g. 7000"
+                            step="100" min="0" max="50000">
+                    </div>
+                </div>
+
+                <button type="submit" class="recommend-btn" id="submitBtn">
+                    <i class="fas fa-magic"></i>
+                    <span>Get AI Recommendations</span>
+                    <div class="btn-glow"></div>
+                </button>
+            </form>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <!-- Header -->
+            <header class="top-header">
+                <button class="sidebar-toggle" id="sidebarToggle">
+                    <i class="fas fa-bars"></i>
+                </button>
+                <div class="header-center">
+                    <h1>
+                        <span class="gradient-text">AutoGenius</span>
+                        <span class="sub-title">AI-Powered Car Recommendations</span>
+                    </h1>
+                </div>
+                <div class="header-actions">
+                    <a href="/dashboard" class="icon-btn" title="Dashboard"><i class="fas fa-chart-pie"></i></a>
+                    {% if logged_in %}
+                    <a href="/history" class="icon-btn" title="History"><i class="fas fa-history"></i></a>
+                    <a href="/logout" class="icon-btn" title="Logout ({{ username }})"><i
+                            class="fas fa-sign-out-alt"></i></a>
+                    {% else %}
+                    <a href="/login" class="icon-btn" title="Login"><i class="fas fa-user"></i></a>
+                    {% endif %}
+                    <button class="icon-btn" id="themeToggle" title="Toggle Theme">
+                        <i class="fas fa-moon" id="themeIcon"></i>
+                    </button>
+                    <button class="icon-btn" id="favoritesBtn" title="Favorites">
+                        <i class="fas fa-heart"></i>
+                        <span class="fav-count" id="favCount">0</span>
+                    </button>
+                </div>
+            </header>
+
+            <!-- NLP Search Bar -->
+            <section class="nlp-search-section">
+                <form action="/nlp-search" method="POST" class="nlp-form">
+                    <div class="nlp-input-wrap">
+                        <i class="fas fa-search nlp-icon"></i>
+                        <input type="text" name="nlp_query" id="nlpQuery" class="nlp-input"
+                            placeholder='Try: "safe SUV under 15 lakhs" or "automatic petrol sedan"'>
+                        <button type="button" class="voice-btn" id="voiceBtn" title="Voice Search">
+                            <i class="fas fa-microphone"></i>
+                        </button>
+                        <button type="submit" class="nlp-submit">
+                            <i class="fas fa-arrow-right"></i>
+                        </button>
+                    </div>
+                    <div class="nlp-tags">
+                        <span class="nlp-tag" data-q="safe SUV under 15 lakhs">🛡️ Safe SUV &lt;15L</span>
+                        <span class="nlp-tag" data-q="automatic petrol sedan under 12 lakhs">⛽ Auto Petrol Sedan</span>
+                        <span class="nlp-tag" data-q="powerful diesel car above 20 lakhs">💪 Powerful Diesel</span>
+                        <span class="nlp-tag" data-q="7 seater family car under 20 lakhs">👨‍👩‍👧‍👦 Family
+                            7-seater</span>
+                        <span class="nlp-tag" data-q="fuel efficient hatchback under 8 lakhs">🍃 Fuel Efficient</span>
+                    </div>
+                </form>
+            </section>
+
+            <!-- Hero Section -->
+            <section class="hero">
+                <div class="hero-content">
+                    <div class="hero-text">
+                        <h2>Find Your <span class="gradient-text">Dream Car</span></h2>
+                        <p>Our AI analyzes <strong>10,000+</strong> cars using advanced Machine Learning to find the
+                            perfect match for your needs, budget, and lifestyle.</p>
+                        <div class="hero-stats">
+                            <div class="stat-card">
+                                <div class="stat-number" data-target="10000">0</div>
+                                <div class="stat-label">Cars Analyzed</div>
+                            </div>
+                            <div class="stat-card">
+                                <div class="stat-number" data-target="13">0</div>
+                                <div class="stat-label">Brands</div>
+                            </div>
+                            <div class="stat-card">
+                                <div class="stat-number" data-target="17">0</div>
+                                <div class="stat-label">Features Compared</div>
+                            </div>
+                            <div class="stat-card">
+                                <div class="stat-number" data-target="98">0</div>
+                                <div class="stat-label">% Accuracy</div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="hero-visual">
+                        <div class="floating-card card-1">
+                            <i class="fas fa-brain"></i>
+                            <span>Content-Based Filtering</span>
+                        </div>
+                        <div class="floating-card card-2">
+                            <i class="fas fa-chart-bar"></i>
+                            <span>Cosine Similarity</span>
+                        </div>
+                        <div class="floating-card card-3">
+                            <i class="fas fa-tree"></i>
+                            <span>Random Forest</span>
+                        </div>
+                        <div class="floating-card card-4">
+                            <i class="fas fa-project-diagram"></i>
+                            <span>K-Means Clustering</span>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- How It Works -->
+            <section class="how-it-works">
+                <h2 class="section-title">How It Works</h2>
+                <div class="steps-grid">
+                    <div class="step-card">
+                        <div class="step-icon"><i class="fas fa-sliders-h"></i></div>
+                        <div class="step-number">01</div>
+                        <h3>Set Filters</h3>
+                        <p>Choose your budget, fuel type, body style, and preferences from the sidebar</p>
+                    </div>
+                    <div class="step-card">
+                        <div class="step-icon"><i class="fas fa-microchip"></i></div>
+                        <div class="step-number">02</div>
+                        <h3>AI Analysis</h3>
+                        <p>Our ML model computes cosine similarity across all feature vectors</p>
+                    </div>
+                    <div class="step-card">
+                        <div class="step-icon"><i class="fas fa-trophy"></i></div>
+                        <div class="step-number">03</div>
+                        <h3>Top 5 Results</h3>
+                        <p>Get personalized recommendations ranked by match score with pros & cons</p>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Feature Importance -->
+            <section class="feature-importance-section">
+                <h2 class="section-title">Feature Importance Analysis</h2>
+                <p class="section-subtitle">Trained a Random Forest model to understand which features impact car
+                    pricing the most</p>
+                <div class="chart-container">
+                    <img src="{{ url_for('static', filename='images/feature_importance.png') }}"
+                        alt="Feature Importance Chart" class="importance-chart">
+                </div>
+            </section>
+
+            <!-- Favorites Modal -->
+            <div class="modal-overlay" id="favoritesModal">
+                <div class="modal-content glass-card">
+                    <div class="modal-header">
+                        <h2><i class="fas fa-heart"></i> Saved Favorites</h2>
+                        <button class="modal-close" id="closeFavModal"><i class="fas fa-times"></i></button>
+                    </div>
+                    <div class="modal-body" id="favoritesListContainer">
+                        <p class="empty-fav">No favorites saved yet. Find cars and save them!</p>
+                    </div>
+                </div>
+            </div>
+
+        </main>
+    </div>
+
+    <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+</body>
+
+</html>

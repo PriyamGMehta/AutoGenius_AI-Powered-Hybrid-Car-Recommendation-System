@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ 'Sign Up' if mode == 'signup' else 'Login' }} — AutoGenius</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Outfit:wght@300;400;500;600;700;800&display=swap"
+        rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+
+<body class="results-page">
+    <div class="auth-container">
+        <div class="auth-card glass-card">
+            <div class="auth-header">
+                <i class="fas fa-robot"
+                    style="font-size:2.5rem;background:var(--gradient-1);-webkit-background-clip:text;-webkit-text-fill-color:transparent;"></i>
+                <h1>AutoGenius</h1>
+                <p>{{ 'Create your account' if mode == 'signup' else 'Welcome back' }}</p>
+            </div>
+
+            {% if error %}
+            <div class="auth-error">
+                <i class="fas fa-exclamation-circle"></i> {{ error }}
+            </div>
+            {% endif %}
+
+            <form method="POST" action="{{ '/signup' if mode == 'signup' else '/login' }}">
+                <div class="auth-field">
+                    <label><i class="fas fa-user"></i> Username</label>
+                    <input type="text" name="username" required placeholder="Enter username" class="filter-input">
+                </div>
+                <div class="auth-field">
+                    <label><i class="fas fa-lock"></i> Password</label>
+                    <input type="password" name="password" required placeholder="Enter password" class="filter-input">
+                </div>
+                <button type="submit" class="recommend-btn" style="width:100%;margin:20px 0 0;">
+                    <i class="fas {{ 'fa-user-plus' if mode == 'signup' else 'fa-sign-in-alt' }}"></i>
+                    <span>{{ 'Sign Up' if mode == 'signup' else 'Login' }}</span>
+                    <div class="btn-glow"></div>
+                </button>
+            </form>
+
+            <div class="auth-footer">
+                {% if mode == 'signup' %}
+                Already have an account? <a href="/login">Login</a>
+                {% else %}
+                Don't have an account? <a href="/signup">Sign Up</a>
+                {% endif %}
+                <br><a href="/" style="font-size:0.85rem;margin-top:10px;display:inline-block;">← Back to Home</a>
+            </div>
+        </div>
+    </div>
+</body>
+
+</html>
